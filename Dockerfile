@@ -1,3 +1,4 @@
+
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -5,16 +6,22 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-RUN groupadd --system appgroup && \
-    useradd --system --gid appgroup appuser
+# Create non-root user with explicit numeric UID/GID
+RUN groupadd --gid 10001 appgroup && \
+    useradd --uid 10001 \
+            --gid 10001 \
+            --no-create-home \
+            --shell /usr/sbin/nologin \
+            appuser
 
 COPY requirements.txt .
 
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY --chown=appuser:appgroup app.py .
+COPY --chown=10001:10001 app.py .
 
-USER appuser
+# Run application as non-root
+USER 10001:10001
 
 EXPOSE 5000
 
